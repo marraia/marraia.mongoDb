@@ -29,6 +29,7 @@ jobs:
     - name: Build
       run: dotnet build --configuration Release --no-restore
 
+    # Os testes de integração usam Testcontainers (Docker já disponível no runner ubuntu).
     - name: Test
       run: dotnet test --configuration Release --no-build --verbosity normal
 

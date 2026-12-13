@@ -6,7 +6,7 @@ using System;
 
 namespace Marraia.MongoDb.Test.Comum
 {
-    public class PersonRepository : MongoDbRepositoryBase<PersonTest, Guid>, IPersonRepository
+    public class PersonRepository : RepositoryBase<PersonTest, Guid>, IPersonRepository
     {
         public PersonRepository(IMongoContext context)
             : base(context)
