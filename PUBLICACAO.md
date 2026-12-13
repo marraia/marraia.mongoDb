@@ -51,8 +51,8 @@ A tag **deve ser igual** ao `<Version>` do `.csproj`, com um `v` na frente.
 
 ## Configuração necessária (fazer uma vez)
 
-> **Pendente para este repositório:** a política de Trusted Publishing abaixo ainda precisa ser criada no nuget.org
-> (ou a política existente com `Marraia.*` precisa incluir o repositório `marraia.mongoDb`).
+> **Pendente para este repositório:** a política de Trusted Publishing abaixo ainda precisa ser criada no nuget.org.
+> Cada política vale para um único repositório: a política já criada para `marraia.postgress` não serve para este.
 > Depois da primeira publicação pela tag, o secret antigo `KEY_NUGET` pode ser apagado em
 > GitHub → Settings → Secrets and variables → Actions, e a API key correspondente revogada no nuget.org.
 
