@@ -1,5 +1,9 @@
 ﻿# Marraia.MongoDb
 
+[![NuGet](https://img.shields.io/nuget/v/Marraia.MongoDb.svg)](https://www.nuget.org/packages/Marraia.MongoDb)
+[![Downloads](https://img.shields.io/nuget/dt/Marraia.MongoDb.svg)](https://www.nuget.org/packages/Marraia.MongoDb)
+[![CI](https://github.com/marraia/marraia.mongoDb/actions/workflows/dotnet.yml/badge.svg)](https://github.com/marraia/marraia.mongoDb/actions/workflows/dotnet.yml)
+
 Repositórios prontos para o MongoDb em aplicações .NET: CRUD, consultas por filtro, paginação e contagem, transações com Unit of Work, criação de índices e telemetria OpenTelemetry, com `CancellationToken` em todas as operações.
 
 Pacote **.NET Standard 2.1**: funciona em .NET Core 3.x e .NET 5 a 10 (testado em .NET 10). Usa o MongoDB.Driver 3.x.
@@ -274,6 +278,16 @@ builder.Services.AddMongoDb(o => o.GuidRepresentation = GuidRepresentation.Stand
 > ⚠️ Não troque o formato num banco que já tem dados: os Guids gravados antes deixam de ser encontrados.
 > O registro do formato é global no processo, e o primeiro registro vence.
 
+**Qual formato o seu banco usa?** Depende da versão da Marraia.MongoDb que gravou os dados:
+
+| Versão que gravou os dados | Formato | Configuração na 2.0 |
+|---|---|---|
+| 1.0.x a 1.1.2 | `CSharpLegacy` | nenhuma (é o padrão) |
+| **1.1.3 a 1.1.6** | **`Standard`** | `o.GuidRepresentation = GuidRepresentation.Standard` |
+| 1.1.7 | `CSharpLegacy` | nenhuma (é o padrão) |
+
+Na dúvida, consulte um documento no banco: `_id` como `UUID("...")` (binário subtipo 4) é `Standard`; `Binary(..., 3)` / `LUUID("...")` (subtipo 3) é `CSharpLegacy`.
+
 ## Migrando da versão 1.x
 
 | 1.x | 2.0 |
@@ -287,4 +301,4 @@ builder.Services.AddMongoDb(o => o.GuidRepresentation = GuidRepresentation.Stand
 | Overrides: `InsertAsync(TEntity)` | `InsertAsync(TEntity, CancellationToken)` (todos os métodos ganharam o `CancellationToken`) |
 | Duas entidades novas (Id vazio) eram iguais | só são iguais a elas mesmas; tipos diferentes com o mesmo Id não são iguais |
 
-A configuração (`MongoSettings` no appsettings e `services.AddMongoDb()`) continua igual.
+A configuração (`MongoSettings` no appsettings e `services.AddMongoDb()`) continua igual. Se os seus dados foram gravados pelas versões 1.1.3 a 1.1.6, veja a seção [Guid](#guid).

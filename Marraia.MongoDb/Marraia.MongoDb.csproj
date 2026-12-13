@@ -11,7 +11,7 @@
       com CancellationToken em todas as operações e configuração simples via injeção de dependência.
     </Description>
     <PackageReleaseNotes>
-      v2.0.0-prerelease (em desenvolvimento):
+      v2.0.0 (Breaking Changes - guia de migração no README):
       • netstandard2.1: funciona em .NET Core 3.x e .NET 5 a 10 (testado em .NET 10).
       • MongoDB.Driver atualizado para 3.14.1: elimina as vulnerabilidades transitivas
         de Snappier (High) e SharpCompress (Moderate) da versão 3.1.0.
@@ -19,7 +19,8 @@
       • Corrigido: GetByIdAsync lia o resultado de forma síncrona (bloqueava uma thread); agora é 100% assíncrono.
       • Corrigido: o serializer de Guid era registrado com RegisterSerializer, que lançava exceção se a aplicação
         (ou um segundo MongoContext) já tivesse registrado um. Agora usa TryRegisterSerializer.
-        A representação continua CSharpLegacy, então dados já gravados continuam legíveis.
+        A representação continua CSharpLegacy (a mesma da 1.1.7 e da 1.0.x a 1.1.2). Dados gravados pela
+        1.1.3 a 1.1.6 usam Standard: configure GuidRepresentation = Standard (veja o README).
       • Nullable habilitado: GetByIdAsync passa a ser anotado como Task&lt;TEntity?&gt;.
       • SourceLink e pacote de símbolos (.snupkg).
       • BREAKING: MongoDbRepositoryBase e MongoDbRepositoryStandard renomeadas para RepositoryBase e RepositoryStandard
@@ -48,7 +49,7 @@
     </PackageReleaseNotes>
     <AssemblyVersion>2.0.0.0</AssemblyVersion>
     <FileVersion>2.0.0.0</FileVersion>
-    <Version>2.0.0-prerelease</Version>
+    <Version>2.0.0</Version>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageIcon>marraia.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
