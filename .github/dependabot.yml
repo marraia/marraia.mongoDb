@@ -1,0 +1,28 @@
+# Atualizações automáticas de dependências: abre PRs semanais (NuGet) e mensais (GitHub Actions).
+# O CI de cada PR roda build, testes e a checagem de pacotes vulneráveis.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      microsoft-extensions:
+        patterns: [ "Microsoft.Extensions.*", "System.Diagnostics.DiagnosticSource" ]
+      test-dependencies:
+        patterns: [ "xunit*", "Xunit.*", "Microsoft.NET.Test.Sdk", "coverlet.*", "Bogus", "Testcontainers*" ]
+    ignore:
+      # Mantém alinhado ao .NET 10 (LTS); a troca de versão maior é decisão manual.
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: [ "version-update:semver-major" ]
+      - dependency-name: "System.Diagnostics.DiagnosticSource"
+        update-types: [ "version-update:semver-major" ]
+      # FluentAssertions 8+ tem licença comercial.
+      - dependency-name: "FluentAssertions"
+        update-types: [ "version-update:semver-major" ]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
