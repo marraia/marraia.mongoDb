@@ -1,6 +1,8 @@
-# Utilização do Mongodb em aplicações em .Net Core
+﻿# Utilização do MongoDb em aplicações .NET
 
-Adapter para conexão com o Mongodb  
+Adapter para conexão com o MongoDb.
+
+Compatível com **.NET 10** e **.NET Standard 2.1** (MongoDB.Driver 3.x).
 
 
 ## Arquivo de configuração - String de conexão
@@ -9,7 +11,7 @@ Primeiro passo é adicionar a string de conexão com o mongodb em seu arquivo de
 
 ```
 "MongoSettings": {
-    "Connection": "mongodb://192.168.0.18:17017/",
+    "Connection": "mongodb://localhost:27017/",
     "Database": "TesteMarraia"
   }
 ```
@@ -17,14 +19,12 @@ Primeiro passo é adicionar a string de conexão com o mongodb em seu arquivo de
 
 ## Injetar o uso do MongoDb em sua aplicação
 
-No arquivo Startup.cs de sua aplicação adicione no método **ConfigureServices** o middleware em específico:
-```
-        public void ConfigureServices(IServiceCollection services)
-        {
-            ..
-            ..
-            services.AddMongoDb();
-        }
+No **Program.cs** de sua aplicação, registre o MongoDb no container de injeção de dependência:
+```csharp
+using Marraia.MongoDb.Configurations;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddMongoDb();
 ```
 ## Herança na classe de domínio
 
@@ -53,9 +53,9 @@ Onde **ClassDomain** informe sua classe de domínio
 Onde **PrimaryKey** informe o tipo da identificação do objeto no MongoDb
 
 ````
-public class PersonRepository : MongoDbRepositoryBase<Person, Guid>, IPersonRepositorio
+public class PersonRepository : MongoDbRepositoryBase<Person, Guid>, IPersonRepository
 {
-   public PersonRepositorio(IMongoContext context) 
+   public PersonRepository(IMongoContext context) 
      : base (context)
    {
            
@@ -68,15 +68,15 @@ Com essa herança, você terá os métodos:
 - UpdateAsync(ClassDomain)
 - DeleteAsync(PrimaryKey)
 - GetByIdAsync(PrimaryKey)
-- GetAllAsync(PrimaryKey)
+- GetAllAsync()
 
 ## Sobrescrita dos métodos base
 
 Caso necessite você poderá fazer a sobrescrita dos métodos da classe base **MongoDbRepositoryBase<ClassDomain, PrimaryKey>**
 ```
-public class PersonRepositorio : MongoDbRepositoryBase<Person, Guid>, IPersonRepositorio
+public class PersonRepository : MongoDbRepositoryBase<Person, Guid>, IPersonRepository
 {
-	public PersonRepositorio(IMongoContext context) 
+	public PersonRepository(IMongoContext context) 
 		: base (context)
 	{
 		

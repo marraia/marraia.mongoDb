@@ -14,14 +14,18 @@ namespace Marraia.MongoDb.Repositories.Context
 
         public MongoContext(IConfiguration configuration)
         {
-            if (configuration["MongoSettings:Connection"] is null
-                || configuration["MongoSettings:Database"] is null)
+            var connection = configuration["MongoSettings:Connection"];
+            var database = configuration["MongoSettings:Database"];
+
+            if (connection is null || database is null)
                 throw new MongoClientException("Informe em seu arquivo de configuração, o servidor e database MongoDb");
 
-            Client = new MongoClient(configuration["MongoSettings:Connection"]);
-            Database = Client.GetDatabase(configuration["MongoSettings:Database"]);
+            Client = new MongoClient(connection);
+            Database = Client.GetDatabase(database);
 
-            BsonSerializer.RegisterSerializer(new GuidSerializer(GuidRepresentation.CSharpLegacy));
+            // TryRegisterSerializer: não lança exceção se a aplicação (ou outro MongoContext) já registrou um
+            // serializer de Guid. CSharpLegacy mantém a leitura dos dados já gravados por versões anteriores.
+            BsonSerializer.TryRegisterSerializer(new GuidSerializer(GuidRepresentation.CSharpLegacy));
         }
     }
 }

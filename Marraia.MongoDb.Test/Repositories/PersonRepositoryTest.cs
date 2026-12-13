@@ -30,14 +30,12 @@ namespace Marraia.MongoDb.Test.Repositories
 
             //act
             await personRepository
-                    .InsertAsync(person)
-                    .ConfigureAwait(false);
+                    .InsertAsync(person);
 
             //assert
             await personRepository
                     .Received(Received)
-                    .InsertAsync(Arg.Any<PersonTest>())
-                    .ConfigureAwait(false);
+                    .InsertAsync(Arg.Any<PersonTest>());
         }
 
         [Fact]
@@ -49,14 +47,12 @@ namespace Marraia.MongoDb.Test.Repositories
 
             //act
             await personRepository
-                    .UpdateAsync(person)
-                    .ConfigureAwait(false);
+                    .UpdateAsync(person);
 
             //assert
             await personRepository
                     .Received(Received)
-                    .UpdateAsync(Arg.Any<PersonTest>())
-                    .ConfigureAwait(false);
+                    .UpdateAsync(Arg.Any<PersonTest>());
         }
 
         [Fact]
@@ -67,14 +63,12 @@ namespace Marraia.MongoDb.Test.Repositories
 
             //act
             await personRepository
-                    .DeleteAsync(id)
-                    .ConfigureAwait(false);
+                    .DeleteAsync(id);
 
             //assert
             await personRepository
                     .Received(Received)
-                    .DeleteAsync(Arg.Any<Guid>())
-                    .ConfigureAwait(false);
+                    .DeleteAsync(Arg.Any<Guid>());
         }
 
         [Fact]
@@ -90,22 +84,20 @@ namespace Marraia.MongoDb.Test.Repositories
 
             //act
             var preview = await personRepository
-                                    .GetByIdAsync(id)
-                                    .ConfigureAwait(false);
+                                    .GetByIdAsync(id);
 
             //assert
             preview
                 .Should()
                 .BeOfType<PersonTest>();
 
-            preview.Id.Should().Equals(id);
-            preview.Name.Should().Equals(person.Name);
-            preview.Surname.Should().Equals(person.Surname);
+            preview.Id.Should().Be(id);
+            preview.Name.Should().Be(person.Name);
+            preview.Surname.Should().Be(person.Surname);
 
             await personRepository
                     .Received(Received)
-                    .GetByIdAsync(Arg.Any<Guid>())
-                    .ConfigureAwait(false);
+                    .GetByIdAsync(Arg.Any<Guid>());
         }
 
 
@@ -122,8 +114,7 @@ namespace Marraia.MongoDb.Test.Repositories
 
             //act
             var preview = await personRepository
-                                    .GetByIdAsync(id)
-                                    .ConfigureAwait(false);
+                                    .GetByIdAsync(id);
 
             //assert
             preview
@@ -134,8 +125,7 @@ namespace Marraia.MongoDb.Test.Repositories
 
             await personRepository
                     .Received(Received)
-                    .GetByIdAsync(Arg.Any<Guid>())
-                    .ConfigureAwait(false);
+                    .GetByIdAsync(Arg.Any<Guid>());
         }
 
         [Fact]
@@ -150,8 +140,7 @@ namespace Marraia.MongoDb.Test.Repositories
 
             //act
             var preview = await personRepository
-                                    .GetAllAsync()
-                                    .ConfigureAwait(false);
+                                    .GetAllAsync();
 
             //assert
             preview
@@ -160,8 +149,7 @@ namespace Marraia.MongoDb.Test.Repositories
 
             await personRepository
                     .Received(Received)
-                    .GetAllAsync()
-                    .ConfigureAwait(false);
+                    .GetAllAsync();
         }
 
         [Fact]
@@ -176,8 +164,7 @@ namespace Marraia.MongoDb.Test.Repositories
 
             //act
             var preview = await personRepository
-                                    .GetAllAsync()
-                                    .ConfigureAwait(false);
+                                    .GetAllAsync();
 
             //assert
             preview
@@ -186,8 +173,7 @@ namespace Marraia.MongoDb.Test.Repositories
 
             await personRepository
                     .Received(Received)
-                    .GetAllAsync()
-                    .ConfigureAwait(false);
+                    .GetAllAsync();
         }
     }
 }

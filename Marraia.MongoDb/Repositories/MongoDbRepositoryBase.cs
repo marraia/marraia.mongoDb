@@ -1,7 +1,6 @@
 ﻿using Marraia.MongoDb.Core;
 using Marraia.MongoDb.Repositories.Interfaces;
 using MongoDB.Driver;
-using MongoDB.Driver.Linq;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -31,7 +30,8 @@ namespace Marraia.MongoDb.Repositories
         public virtual async Task InsertAsync(TEntity entity)
         {
             await Collection
-                    .InsertOneAsync(entity);
+                    .InsertOneAsync(entity)
+                    .ConfigureAwait(false);
         }
 
         public virtual async Task UpdateAsync(TEntity entity)
@@ -39,7 +39,8 @@ namespace Marraia.MongoDb.Repositories
             var filter = Builders<TEntity>.Filter.Eq(x => x.Id, entity.Id);
 
             await Collection
-                    .ReplaceOneAsync(filter, entity);
+                    .ReplaceOneAsync(filter, entity)
+                    .ConfigureAwait(false);
         }
 
         public virtual async Task DeleteAsync(TKey id)
@@ -47,25 +48,27 @@ namespace Marraia.MongoDb.Repositories
             var filter = Builders<TEntity>.Filter.Eq(x => x.Id, id);
 
             await Collection
-                    .DeleteOneAsync(filter);
+                    .DeleteOneAsync(filter)
+                    .ConfigureAwait(false);
         }
 
-        public virtual async Task<TEntity> GetByIdAsync(TKey id)
+        public virtual async Task<TEntity?> GetByIdAsync(TKey id)
         {
             var filter = Builders<TEntity>.Filter.Eq(x => x.Id, id);
 
-            var entity = await Collection
-                                .FindAsync(filter)
-                                .ConfigureAwait(false);
-
-            return entity.FirstOrDefault();
+            // FirstOrDefaultAsync: a leitura do cursor também é assíncrona (antes usava o FirstOrDefault síncrono).
+            return await Collection
+                            .Find(filter)
+                            .FirstOrDefaultAsync()
+                            .ConfigureAwait(false);
         }
 
         public virtual async Task<IEnumerable<TEntity>> GetAllAsync()
         {
             return await Collection
-                            .AsQueryable()
-                            .ToListAsync();
+                            .Find(Builders<TEntity>.Filter.Empty)
+                            .ToListAsync()
+                            .ConfigureAwait(false);
         }
     }
 }
