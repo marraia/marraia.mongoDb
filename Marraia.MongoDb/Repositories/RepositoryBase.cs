@@ -6,34 +6,47 @@ using System.Threading;
 using System.Threading.Tasks;
 using Marraia.MongoDb.Core;
 using Marraia.MongoDb.Repositories.Interfaces;
+using Marraia.MongoDb.UoW.Interfaces;
 using MongoDB.Driver;
 
 namespace Marraia.MongoDb.Repositories
 {
     /// <summary>
     /// Repositório com CRUD, consultas por filtro, paginação e contagem prontos.
-    /// Todos os métodos são virtuais e podem ser sobrescritos.
+    /// Todos os métodos são virtuais e podem ser sobrescritos. Com a <see cref="IMongoUnitOfWork"/> no construtor,
+    /// todos participam da transação ativa.
     /// </summary>
     public abstract class RepositoryBase<TEntity, TKey>
         : RepositoryStandard<TEntity, TKey>, IRepositoryBase<TEntity, TKey>
         where TEntity : Entity<TKey>
     {
+        /// <inheritdoc cref="RepositoryStandard{TEntity, TKey}(IMongoContext)"/>
         protected RepositoryBase(IMongoContext context)
             : base(context)
         {
         }
 
-        public virtual async Task InsertAsync(TEntity entity, CancellationToken cancellationToken = default)
+        /// <inheritdoc cref="RepositoryStandard{TEntity, TKey}(IMongoContext, IMongoUnitOfWork)"/>
+        protected RepositoryBase(IMongoContext context, IMongoUnitOfWork unitOfWork)
+            : base(context, unitOfWork)
+        {
+        }
+
+        public virtual Task InsertAsync(TEntity entity, CancellationToken cancellationToken = default)
         {
             if (entity is null)
                 throw new ArgumentNullException(nameof(entity));
 
-            await Collection
-                    .InsertOneAsync(entity, options: null, cancellationToken)
-                    .ConfigureAwait(false);
+            return MeasureAsync(() =>
+            {
+                var session = Session;
+                return session is null
+                    ? Collection.InsertOneAsync(entity, options: null, cancellationToken)
+                    : Collection.InsertOneAsync(session, entity, options: null, cancellationToken);
+            });
         }
 
-        public virtual async Task InsertManyAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default)
+        public virtual Task InsertManyAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default)
         {
             if (entities is null)
                 throw new ArgumentNullException(nameof(entities));
@@ -42,79 +55,86 @@ namespace Marraia.MongoDb.Repositories
 
             // O driver lança exceção com lista vazia.
             if (list.Count == 0)
-                return;
+                return Task.CompletedTask;
 
-            await Collection
-                    .InsertManyAsync(list, options: null, cancellationToken)
-                    .ConfigureAwait(false);
+            return MeasureAsync(() =>
+            {
+                var session = Session;
+                return session is null
+                    ? Collection.InsertManyAsync(list, options: null, cancellationToken)
+                    : Collection.InsertManyAsync(session, list, options: null, cancellationToken);
+            });
         }
 
-        public virtual async Task<bool> UpdateAsync(TEntity entity, CancellationToken cancellationToken = default)
+        public virtual Task<bool> UpdateAsync(TEntity entity, CancellationToken cancellationToken = default)
         {
             if (entity is null)
                 throw new ArgumentNullException(nameof(entity));
 
-            var result = await Collection
-                                .ReplaceOneAsync(FilterById(entity.Id), entity, new ReplaceOptions(), cancellationToken)
-                                .ConfigureAwait(false);
+            return MeasureAsync(async () =>
+            {
+                var result = await ReplaceAsync(entity, new ReplaceOptions(), cancellationToken).ConfigureAwait(false);
 
-            // Com write concern sem confirmação (w:0) o servidor não informa a contagem.
-            return !result.IsAcknowledged || result.MatchedCount > 0;
+                // Com write concern sem confirmação (w:0) o servidor não informa a contagem.
+                return !result.IsAcknowledged || result.MatchedCount > 0;
+            });
         }
 
-        public virtual async Task UpsertAsync(TEntity entity, CancellationToken cancellationToken = default)
+        public virtual Task UpsertAsync(TEntity entity, CancellationToken cancellationToken = default)
         {
             if (entity is null)
                 throw new ArgumentNullException(nameof(entity));
 
-            await Collection
-                    .ReplaceOneAsync(FilterById(entity.Id), entity, new ReplaceOptions { IsUpsert = true }, cancellationToken)
-                    .ConfigureAwait(false);
+            return MeasureAsync(() => ReplaceAsync(entity, new ReplaceOptions { IsUpsert = true }, cancellationToken));
         }
 
-        public virtual async Task<bool> DeleteAsync(TKey id, CancellationToken cancellationToken = default)
+        public virtual Task<bool> DeleteAsync(TKey id, CancellationToken cancellationToken = default)
         {
-            var result = await Collection
-                                .DeleteOneAsync(FilterById(id), cancellationToken)
-                                .ConfigureAwait(false);
+            return MeasureAsync(async () =>
+            {
+                var session = Session;
+                var result = session is null
+                    ? await Collection.DeleteOneAsync(FilterById(id), cancellationToken).ConfigureAwait(false)
+                    : await Collection.DeleteOneAsync(session, FilterById(id), options: null, cancellationToken).ConfigureAwait(false);
 
-            return !result.IsAcknowledged || result.DeletedCount > 0;
+                return !result.IsAcknowledged || result.DeletedCount > 0;
+            });
         }
 
-        public virtual async Task<TEntity?> GetByIdAsync(TKey id, CancellationToken cancellationToken = default)
+        public virtual Task<TEntity?> GetByIdAsync(TKey id, CancellationToken cancellationToken = default)
         {
-            return await Collection
-                            .Find(FilterById(id))
-                            .FirstOrDefaultAsync(cancellationToken)
-                            .ConfigureAwait(false);
+            return MeasureAsync<TEntity?>(async () =>
+                await Find(FilterById(id))
+                        .FirstOrDefaultAsync(cancellationToken)
+                        .ConfigureAwait(false));
         }
 
-        public virtual async Task<IReadOnlyList<TEntity>> GetAllAsync(CancellationToken cancellationToken = default)
+        public virtual Task<IReadOnlyList<TEntity>> GetAllAsync(CancellationToken cancellationToken = default)
         {
-            return await Collection
-                            .Find(Builders<TEntity>.Filter.Empty)
-                            .ToListAsync(cancellationToken)
-                            .ConfigureAwait(false);
+            return MeasureAsync<IReadOnlyList<TEntity>>(async () =>
+                await Find(Builders<TEntity>.Filter.Empty)
+                        .ToListAsync(cancellationToken)
+                        .ConfigureAwait(false));
         }
 
-        public virtual async Task<IReadOnlyList<TEntity>> FindAsync(Expression<Func<TEntity, bool>> filter,
-                                                                    CancellationToken cancellationToken = default)
+        public virtual Task<IReadOnlyList<TEntity>> FindAsync(Expression<Func<TEntity, bool>> filter,
+                                                              CancellationToken cancellationToken = default)
         {
             if (filter is null)
                 throw new ArgumentNullException(nameof(filter));
 
-            return await Collection
-                            .Find(filter)
-                            .ToListAsync(cancellationToken)
-                            .ConfigureAwait(false);
+            return MeasureAsync<IReadOnlyList<TEntity>>(async () =>
+                await Find(filter)
+                        .ToListAsync(cancellationToken)
+                        .ConfigureAwait(false));
         }
 
-        public virtual async Task<PagedResult<TEntity>> GetPagedAsync(int page,
-                                                                      int pageSize,
-                                                                      Expression<Func<TEntity, bool>>? filter = null,
-                                                                      Expression<Func<TEntity, object>>? orderBy = null,
-                                                                      bool descending = false,
-                                                                      CancellationToken cancellationToken = default)
+        public virtual Task<PagedResult<TEntity>> GetPagedAsync(int page,
+                                                                int pageSize,
+                                                                Expression<Func<TEntity, bool>>? filter = null,
+                                                                Expression<Func<TEntity, object>>? orderBy = null,
+                                                                bool descending = false,
+                                                                CancellationToken cancellationToken = default)
         {
             if (page < 1)
                 throw new ArgumentOutOfRangeException(nameof(page), page, "A página começa em 1.");
@@ -131,41 +151,52 @@ namespace Marraia.MongoDb.Repositories
                 ? (descending ? Builders<TEntity>.Sort.Descending(x => x.Id) : Builders<TEntity>.Sort.Ascending(x => x.Id))
                 : (descending ? Builders<TEntity>.Sort.Descending(orderBy) : Builders<TEntity>.Sort.Ascending(orderBy));
 
-            // Contagem e página em sequência (não em paralelo), para funcionar também dentro de uma sessão/transação.
-            var total = await Collection
-                                .CountDocumentsAsync(mongoFilter, options: null, cancellationToken)
-                                .ConfigureAwait(false);
+            return MeasureAsync(async () =>
+            {
+                // Contagem e página em sequência (não em paralelo): uma sessão não aceita operações simultâneas.
+                var total = await CountCoreAsync(mongoFilter, options: null, cancellationToken).ConfigureAwait(false);
 
-            var items = await Collection
-                                .Find(mongoFilter)
-                                .Sort(sort)
-                                .Skip((int)skip)
-                                .Limit(pageSize)
-                                .ToListAsync(cancellationToken)
-                                .ConfigureAwait(false);
+                var items = await Find(mongoFilter)
+                                    .Sort(sort)
+                                    .Skip((int)skip)
+                                    .Limit(pageSize)
+                                    .ToListAsync(cancellationToken)
+                                    .ConfigureAwait(false);
 
-            return new PagedResult<TEntity>(items, page, pageSize, total);
+                return new PagedResult<TEntity>(items, page, pageSize, total);
+            });
         }
 
-        public virtual async Task<long> CountAsync(Expression<Func<TEntity, bool>>? filter = null,
-                                                   CancellationToken cancellationToken = default)
+        public virtual Task<long> CountAsync(Expression<Func<TEntity, bool>>? filter = null,
+                                             CancellationToken cancellationToken = default)
         {
-            return await Collection
-                            .CountDocumentsAsync(ToFilter(filter), options: null, cancellationToken)
-                            .ConfigureAwait(false);
+            return MeasureAsync(() => CountCoreAsync(ToFilter(filter), options: null, cancellationToken));
         }
 
-        public virtual async Task<bool> ExistsAsync(Expression<Func<TEntity, bool>> filter,
-                                                    CancellationToken cancellationToken = default)
+        public virtual Task<bool> ExistsAsync(Expression<Func<TEntity, bool>> filter,
+                                              CancellationToken cancellationToken = default)
         {
             if (filter is null)
                 throw new ArgumentNullException(nameof(filter));
 
-            var count = await Collection
-                                .CountDocumentsAsync(ToFilter(filter), new CountOptions { Limit = 1 }, cancellationToken)
-                                .ConfigureAwait(false);
+            return MeasureAsync(async () =>
+                await CountCoreAsync(ToFilter(filter), new CountOptions { Limit = 1 }, cancellationToken).ConfigureAwait(false) > 0);
+        }
 
-            return count > 0;
+        private Task<ReplaceOneResult> ReplaceAsync(TEntity entity, ReplaceOptions options, CancellationToken cancellationToken)
+        {
+            var session = Session;
+            return session is null
+                ? Collection.ReplaceOneAsync(FilterById(entity.Id), entity, options, cancellationToken)
+                : Collection.ReplaceOneAsync(session, FilterById(entity.Id), entity, options, cancellationToken);
+        }
+
+        private Task<long> CountCoreAsync(FilterDefinition<TEntity> filter, CountOptions? options, CancellationToken cancellationToken)
+        {
+            var session = Session;
+            return session is null
+                ? Collection.CountDocumentsAsync(filter, options, cancellationToken)
+                : Collection.CountDocumentsAsync(session, filter, options, cancellationToken);
         }
     }
 }

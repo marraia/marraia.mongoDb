@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
@@ -7,6 +7,7 @@
     <Authors>Fernando Mendes</Authors>
     <Description>
       Repositórios prontos para o MongoDb: CRUD, consultas por filtro, paginação, contagem e upsert,
+      transações com Unit of Work e nova tentativa automática, criação de índices e telemetria OpenTelemetry,
       com CancellationToken em todas as operações e configuração simples via injeção de dependência.
     </Description>
     <PackageReleaseNotes>
@@ -35,6 +36,15 @@
         (padrão CSharpLegacy), RegisterGuidSerializer e ConfigureClientSettings (MongoClientSettings).
         AddMongoDb() continua lendo MongoSettings:Connection/Database do appsettings.
       • Testes de integração com MongoDb real (Testcontainers), incluindo leitura de Guid gravado pela 1.x.
+      • Transações: IMongoUnitOfWork (Scoped) com BeginTransaction/Commit/Rollback (sync e async) e
+        ExecuteInTransactionAsync, que repete a transação após TransientTransactionError (ex.: WriteConflict)
+        e o commit após UnknownTransactionCommitResult (TransactionRetryOptions). Repositórios participam
+        recebendo a IMongoUnitOfWork no construtor (opcional). Exige replica set ou sharded cluster.
+      • RepositoryStandard: auxiliares Find(...) (participa da transação), Session e MeasureAsync(...) (telemetria).
+      • Índices: AddMongoIndex&lt;TEntity&gt;(...) e IServiceProvider.EnsureMongoIndexesAsync().
+      • OpenTelemetry: ActivitySource/Meter "Marraia.MongoDb" (MarraiaMongoDbTelemetry) com spans por operação de
+        repositório e por transação/tentativa, e as métricas marraia.mongodb.operation.duration,
+        marraia.mongodb.transaction.duration e marraia.mongodb.transaction.retries.
     </PackageReleaseNotes>
     <AssemblyVersion>2.0.0.0</AssemblyVersion>
     <FileVersion>2.0.0.0</FileVersion>
@@ -42,7 +52,7 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageIcon>marraia.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageTags>MongoDB;MongoDb;Repository;DataAccess;Async;DependencyInjection;NoSQL;Pagination</PackageTags>
+    <PackageTags>MongoDB;MongoDb;Repository;DataAccess;Async;DependencyInjection;NoSQL;Pagination;UnitOfWork;Transactions;OpenTelemetry</PackageTags>
     <PackageProjectUrl>https://github.com/marraia/marraia.mongoDb</PackageProjectUrl>
     <RepositoryUrl>https://github.com/marraia/marraia.mongoDb</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
@@ -65,6 +75,7 @@
     <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
     <PackageReference Include="MongoDB.Driver" Version="3.14.1" />
+    <PackageReference Include="System.Diagnostics.DiagnosticSource" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>

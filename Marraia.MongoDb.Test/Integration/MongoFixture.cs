@@ -1,4 +1,4 @@
-using Marraia.MongoDb.Configurations;
+﻿using Marraia.MongoDb.Configurations;
 using Marraia.MongoDb.Repositories.Context;
 using Marraia.MongoDb.Repositories.Interfaces;
 using Testcontainers.MongoDb;
@@ -6,7 +6,8 @@ using Testcontainers.MongoDb;
 namespace Marraia.MongoDb.Test.Integration
 {
     /// <summary>
-    /// Sobe um MongoDb real via Testcontainers, uma vez para todos os testes de integração.
+    /// Sobe um MongoDb real (replica set de um nó, para permitir transações) via Testcontainers,
+    /// uma vez para todos os testes de integração.
     /// Sem Docker disponível, os testes são ignorados (Skip).
     /// </summary>
     public sealed class MongoFixture : IAsyncLifetime
@@ -20,7 +21,9 @@ namespace Marraia.MongoDb.Test.Integration
         {
             try
             {
-                _container = new MongoDbBuilder("mongo:8.0").Build();
+                _container = new MongoDbBuilder("mongo:8.0")
+                    .WithReplicaSet("rs0") // transações exigem replica set
+                    .Build();
                 await _container.StartAsync();
                 ConnectionString = _container.GetConnectionString();
             }
