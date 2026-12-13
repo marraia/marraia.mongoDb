@@ -1,29 +1,86 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
     <Authors>Fernando Mendes</Authors>
-    <Description>Pronto para usar, facilite sua conexão com o MongoDb. Métodos de Insert, Update, Delete e Select já prontos para utilizar em seus projetos.</Description>
+    <Description>
+      Repositórios prontos para o MongoDb: CRUD, consultas por filtro, paginação, contagem e upsert,
+      transações com Unit of Work e nova tentativa automática, criação de índices e telemetria OpenTelemetry,
+      com CancellationToken em todas as operações e configuração simples via injeção de dependência.
+    </Description>
+    <PackageReleaseNotes>
+      v2.0.0-prerelease (em desenvolvimento):
+      • netstandard2.1: funciona em .NET Core 3.x e .NET 5 a 10 (testado em .NET 10).
+      • MongoDB.Driver atualizado para 3.14.1: elimina as vulnerabilidades transitivas
+        de Snappier (High) e SharpCompress (Moderate) da versão 3.1.0.
+      • Microsoft.Extensions.*.Abstractions atualizados para 10.0.x.
+      • Corrigido: GetByIdAsync lia o resultado de forma síncrona (bloqueava uma thread); agora é 100% assíncrono.
+      • Corrigido: o serializer de Guid era registrado com RegisterSerializer, que lançava exceção se a aplicação
+        (ou um segundo MongoContext) já tivesse registrado um. Agora usa TryRegisterSerializer.
+        A representação continua CSharpLegacy, então dados já gravados continuam legíveis.
+      • Nullable habilitado: GetByIdAsync passa a ser anotado como Task&lt;TEntity?&gt;.
+      • SourceLink e pacote de símbolos (.snupkg).
+      • BREAKING: MongoDbRepositoryBase e MongoDbRepositoryStandard renomeadas para RepositoryBase e RepositoryStandard
+        (os nomes antigos continuam como [Obsolete] e serão removidos na 3.0).
+      • BREAKING: Collection passa a ser protected (antes era public em MongoDbRepositoryBase).
+      • BREAKING (só para overrides/implementações): todos os métodos ganharam CancellationToken opcional;
+        UpdateAsync e DeleteAsync retornam Task&lt;bool&gt; (false se o Id não existir);
+        GetAllAsync retorna IReadOnlyList&lt;TEntity&gt;.
+      • BREAKING: Entity&lt;TKey&gt;.Equals exige mesmo tipo e Id já atribuído (entidades novas só são iguais a si mesmas).
+      • Entity&lt;TKey&gt; sem a restrição struct: aceita Id string (gerado como ObjectId em texto quando vazio).
+      • Novos métodos: InsertManyAsync, UpsertAsync, FindAsync, GetPagedAsync (PagedResult), CountAsync e ExistsAsync.
+      • [CollectionName("...")] define o nome da collection (padrão continua sendo o nome da classe).
+      • AddMongoDb(options =&gt; ...) e AddMongoDb(connectionString, database): GuidRepresentation configurável
+        (padrão CSharpLegacy), RegisterGuidSerializer e ConfigureClientSettings (MongoClientSettings).
+        AddMongoDb() continua lendo MongoSettings:Connection/Database do appsettings.
+      • Testes de integração com MongoDb real (Testcontainers), incluindo leitura de Guid gravado pela 1.x.
+      • Transações: IMongoUnitOfWork (Scoped) com BeginTransaction/Commit/Rollback (sync e async) e
+        ExecuteInTransactionAsync, que repete a transação após TransientTransactionError (ex.: WriteConflict)
+        e o commit após UnknownTransactionCommitResult (TransactionRetryOptions). Repositórios participam
+        recebendo a IMongoUnitOfWork no construtor (opcional). Exige replica set ou sharded cluster.
+      • RepositoryStandard: auxiliares Find(...) (participa da transação), Session e MeasureAsync(...) (telemetria).
+      • Índices: AddMongoIndex&lt;TEntity&gt;(...) e IServiceProvider.EnsureMongoIndexesAsync().
+      • OpenTelemetry: ActivitySource/Meter "Marraia.MongoDb" (MarraiaMongoDbTelemetry) com spans por operação de
+        repositório e por transação/tentativa, e as métricas marraia.mongodb.operation.duration,
+        marraia.mongodb.transaction.duration e marraia.mongodb.transaction.retries.
+    </PackageReleaseNotes>
+    <AssemblyVersion>2.0.0.0</AssemblyVersion>
+    <FileVersion>2.0.0.0</FileVersion>
+    <Version>2.0.0-prerelease</Version>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageIcon>marraia.png</PackageIcon>
-    <Version>1.1.7</Version>
-    <RepositoryUrl>https://github.com/marraia/marraia.mongoDb</RepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>MongoDB;MongoDb;Repository;DataAccess;Async;DependencyInjection;NoSQL;Pagination;UnitOfWork;Transactions;OpenTelemetry</PackageTags>
     <PackageProjectUrl>https://github.com/marraia/marraia.mongoDb</PackageProjectUrl>
-	<PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/marraia/marraia.mongoDb</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+
+  <!-- Depuração do pacote: SourceLink (já incluído no SDK do .NET 8+) aponta o PDB para o código no GitHub,
+       e o pacote de símbolos (.snupkg) é publicado no nuget.org junto com o .nupkg. -->
+  <PropertyGroup>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="9.0.0" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="9.0.0" />
-    <PackageReference Include="MongoDB.Driver" Version="3.1.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
+    <PackageReference Include="MongoDB.Driver" Version="3.14.1" />
+    <PackageReference Include="System.Diagnostics.DiagnosticSource" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="..\img\marraia.png">
-      <Pack>True</Pack>
-      <PackagePath></PackagePath>
-    </None>
-	<None Include="README.md" Pack="true" PackagePath="\"/>
+    <None Include="..\img\marraia.png" Pack="true" PackagePath="\" />
+    <None Include="..\README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>

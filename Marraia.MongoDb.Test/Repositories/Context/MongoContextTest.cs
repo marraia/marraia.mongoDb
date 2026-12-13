@@ -1,9 +1,9 @@
 ﻿using FluentAssertions;
+using Marraia.MongoDb.Configurations;
 using Marraia.MongoDb.Repositories.Context;
 using Marraia.MongoDb.Repositories.Interfaces;
 using Microsoft.Extensions.Configuration;
 using MongoDB.Driver;
-using NSubstitute;
 using System;
 using Xunit;
 
@@ -11,11 +11,7 @@ namespace Marraia.MongoDb.Test.Repositories.Context
 {
     public class MongoContextTest
     {
-        private IMongoContext mongoContext;
-        public MongoContextTest()
-        {
-            mongoContext = Substitute.For<IMongoContext>();
-        }
+        private IMongoContext? mongoContext;
 
         [Fact]
         public void ShouldMongoContextInjectionWithSuccess()
@@ -55,6 +51,28 @@ namespace Marraia.MongoDb.Test.Repositories.Context
                 .Should()
                 .Throw<MongoClientException>()
                 .WithMessage("Informe em seu arquivo de configuração, o servidor e database MongoDb");
+        }
+
+        [Fact]
+        public void CriarDoisContextosNaoLancaExcecaoAoRegistrarOSerializerDeGuid()
+        {
+            var options = new MongoDbOptions { ConnectionString = "mongodb://localhost:27017", Database = "x" };
+
+            Action action = () =>
+            {
+                _ = new MongoContext(options);
+                _ = new MongoContext(options);
+            };
+
+            action.Should().NotThrow();
+        }
+
+        [Fact]
+        public void OptionsSemConnectionStringLancamExcecao()
+        {
+            Action action = () => _ = new MongoContext(new MongoDbOptions { Database = "x" });
+
+            action.Should().Throw<MongoClientException>();
         }
     }
 }
